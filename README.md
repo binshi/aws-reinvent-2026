@@ -1,0 +1,30 @@
+# AWS re:Invent 2026 Session Catalog
+
+Browse the AWS re:Invent 2026 agenda in a searchable, bookmarkable page:
+
+**[Open the live catalog](https://binshi.github.io/aws-reinvent-2026/)**
+
+## Features
+
+- Search sessions by title, code, speaker, topic, service, or schedule.
+- Filter by session type, level, topic, and AWS service. Sessions starting with `SNR` are also available under **Senior Leaders**.
+- Limit results to sessions with a verified YouTube recording, or browse unique recordings in the **Videos** view.
+- Save sessions to a browser-local watchlist; export it to JSON or import it in another browser.
+- Collapse repeated recordings and duplicate session listings into one result. Open **Session details** to see the other codes and schedules grouped with it. Separate event-service schedule entries remain listed.
+- Link directly to recordings published after December 1, 2026. Sessions without a verified recording offer a YouTube search instead.
+
+The catalog contains 2,181 unique entries after deduplication, including 925 distinct linked recordings. Session times are shown in Las Vegas local time.
+
+## Use locally
+
+Download or clone this repository and open `index.html` in a modern browser. The page is self-contained and requires no build step or server.
+
+Bookmarks are stored in that browser's local storage. Export your watchlist before clearing browser data or switching browsers.
+
+## Deployment
+
+GitHub Pages is deployed from the repository root by [`.github/workflows/pages.yml`](.github/workflows/pages.yml) whenever a commit is pushed to `main`. The workflow can also be started manually from the repository's Actions tab.
+
+## Source
+
+Session information is based on the [AWS re:Invent 2026 event catalog](https://registration.awsevents.com/flow/awsevents/reinvent2026/eventcatalog/page/eventcatalog). Recording links and publication dates are checked against YouTube; unverified search results are labeled as such in the page.
