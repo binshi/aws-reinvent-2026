@@ -33,7 +33,10 @@ nav button{padding:17px 0 14px;background:none;border:0;border-radius:0;color:va
 nav button:hover,nav button[aria-pressed=true]{color:var(--blue);background:none;border-color:currentColor}
 nav small{font-size:13px;font-weight:500}
 .controls{flex-wrap:wrap;margin:20px 0 12px}
-select{font-size:14px;max-width:100%;flex:1;min-width:0;text-overflow:ellipsis}
+select{font-size:14px;max-width:100%;flex:1 1 150px;min-width:0;text-overflow:ellipsis}
+.check{display:flex;align-items:center;gap:10px;min-height:42px;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
+.check input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--blue);cursor:inherit}
+.check:has(input:disabled){color:var(--muted);cursor:default}
 .plain{border:0;background:none;color:var(--blue);font-size:14px;font-weight:600}
 .status{font-size:14px;color:var(--muted);padding:4px 0 15px;border-bottom:1px solid var(--line)}
 .tools{gap:6px}
@@ -63,7 +66,7 @@ footer{color:var(--muted);font-size:14px;padding-bottom:32px}
  header{padding:18px 0}.search{margin-top:16px;padding:0 10px}
  nav{justify-content:space-between;gap:4px}nav button{font-size:14px;gap:4px}nav small{font-size:12px}
  .controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 8px}
- .controls select{width:100%;padding:7px}.controls button{grid-column:1/-1;border:1px solid var(--line)}
+ .controls select{width:100%;padding:7px}.controls button,.controls .check{grid-column:1/-1}.controls .check{justify-self:start}.controls button{border:1px solid var(--line)}
  .status{padding-bottom:10px;gap:2px}article{grid-template-columns:1fr;gap:14px;padding:18px 0}
  .action{flex-direction:row;gap:8px}.action a{flex:1}.action button{min-width:96px}
  h2{font-size:18px}.meta{gap:3px 10px;font-size:13px}.speaker{font-size:14px}
@@ -89,6 +92,7 @@ footer{color:var(--muted);font-size:14px;padding-bottom:32px}
 <select id="level" aria-label="Level"><option value="">All levels</option></select>
 <select id="topic" aria-label="Topic"><option value="">All topics</option></select>
 <select id="service" aria-label="AWS service"><option value="">All AWS services</option></select>
+<label class="check"><input type="checkbox" id="withVideo">Only with YouTube video</label>
 <button class="plain" id="clear">Clear filters</button>
 </div>
 <div class="row status"><span id="status" role="status"></span><div class="tools"><button class="plain" id="backup">Export watchlist</button><button class="plain" id="restore">Import</button><input type="file" id="file" hidden accept=".json"></div></div>
@@ -106,7 +110,7 @@ const format=n=>n.toLocaleString('en-US');
 const storeKey='aws-reinvent-2026-watchlist-v1';
 const codes=new Set(rows.map(s=>s.code));
 const size=30;
-let saved=new Set(),view='all',page=0,matches=[];
+let saved=new Set(),view='all',page=0,matches=[],withVideo=$('withVideo').checked;
 const mark='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4Z"/></svg>';
 const play='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>';
 const find=document.querySelector('.search svg').outerHTML;
@@ -187,7 +191,7 @@ function render(){
 }
 function filter(){
  const terms=normalize($('query').value.trim()).split(/\s+/);
- matches=rows.filter(s=>(view!=='saved'||saved.has(s.code))&&(view!=='videos'||s.video)&&
+ matches=rows.filter(s=>(view!=='saved'||saved.has(s.code))&&(view!=='videos'&&!withVideo||s.video)&&
   (!$('type').value||s.type===$('type').value)&&(!$('level').value||s.level===$('level').value)&&
   (!$('topic').value||s.topic.includes($('topic').value))&&
   (!$('service').value||s.service.includes($('service').value))&&terms.every(term=>s.index.includes(term)));
@@ -201,11 +205,13 @@ function filter(){
 function switchView(next){
  view=next;
  for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',String(b.dataset.view===view));
- filter();
+ syncVideoBox();filter();
 }
+function syncVideoBox(){const box=$('withVideo');box.disabled=view==='videos';box.checked=withVideo||view==='videos'}
+$('withVideo').onchange=()=>{withVideo=$('withVideo').checked;filter()};
 for(const b of document.querySelectorAll('nav button'))b.onclick=()=>switchView(b.dataset.view);
 $('query').oninput=filter;
-function reset(){for(const id of ['query',...filterKeys])$(id).value=''}
+function reset(){for(const id of ['query',...filterKeys])$(id).value='';withVideo=false;syncVideoBox()}
 $('clear').onclick=()=>{reset();filter();$('query').focus()};
 for(const [id,delta] of [['prev',-1],['next',1]])$(id).onclick=()=>{page+=delta;render();window.scrollTo(0,0);document.querySelector('nav button[aria-pressed=true]').focus({preventScroll:true})};
 $('backup').onclick=()=>{
