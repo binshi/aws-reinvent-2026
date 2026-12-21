@@ -132,13 +132,40 @@ for(const s of rows){
  s.levels=s.code.startsWith('SNR')?[s.level,'Senior Leaders']:[s.level];
  s.index=normalize([s.code,s.title,s.abstract,s.speakers,s.type,...s.levels,...s.topic,s.services,s.schedule].join(' '));
 }
+function sessionIdentity(s){
+ if(s.video)return `video:${s.video}`;
+ if(s.type==='Event service'||(!s.abstract.trim()&&!s.speakers.trim()))return `code:${s.code}`;
+ return `session:${JSON.stringify([s.title,s.abstract,s.type,s.level,s.speakers].map(value=>normalize(value.trim())))}`;
+}
+const identityGroups=new Map();
+for(const s of rows){
+ const key=sessionIdentity(s);
+ if(!identityGroups.has(key))identityGroups.set(key,[]);
+ identityGroups.get(key).push(s);
+}
+function deduplicate(sessions){
+ const groups=new Map();
+ for(const s of sessions){
+  const key=sessionIdentity(s);
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(s);
+ }
+ return [...groups.values()].map(group=>{
+  group.sort((a,b)=>{
+   const replica=code=>/-((?:SC|OF)\d+|R\d*)$/.test(code)?1:0;
+   return replica(a.code)-replica(b.code)||a.schedule.localeCompare(b.schedule)||a.code.localeCompare(b.code);
+  });
+  const all=identityGroups.get(sessionIdentity(group[0]));
+  return {...group[0],duplicates:all.filter(other=>other.code!==group[0].code),allCodes:all.map(other=>other.code)};
+ });
+}
 const filterKeys=['type','level','topic','service'];
 for(const key of filterKeys){
  const values=new Set(rows.flatMap(s=>key==='level'?s.levels:s[key]).filter(Boolean));
  for(const value of [...values].sort())$(key).add(new Option(value,value));
  $(key).onchange=filter;
 }
-$('all').textContent=format(rows.length);
+$('all').textContent=format(deduplicate(rows).length);
 $('videos').textContent=format(new Set(rows.map(s=>s.video).filter(Boolean)).size);
 $('saved').textContent=format(saved.size);
 function add(parent,tag,text,cls=''){
@@ -153,6 +180,7 @@ function session(s){
  const details=add(body,'details','');
  add(details,'summary','Session details');
  add(details,'p',s.abstract);
+ if(s.duplicates.length)add(details,'p','Also listed as: '+s.duplicates.map(other=>`${other.code} (${other.schedule})`).join('; '),'meta');
  for(const [key,value] of [['Speakers',s.speakers],['Topics',s.topic.join(', ')],['Services',s.services],['Schedule',s.schedule],['Video',s.videoInfo],['Published on YouTube',s.videoPublished]]){
   if(value)add(details,'p',key+': '+value,'meta');
  }
@@ -162,17 +190,19 @@ function session(s){
  a.innerHTML=s.video?play+'Watch on YouTube':find+'Search YouTube';
  a.title=s.video?s.videoInfo+' · Published '+s.videoPublished:'No verified recording published after December 1, 2026. Search for this session on YouTube.';
  const b=add(actions,'button','');
+ const groupCodes=s.allCodes;
  function update(){
-  const active=saved.has(s.code);
+  const active=groupCodes.some(code=>saved.has(code));
   b.innerHTML=mark+(active?'Saved':'Save');
   b.setAttribute('aria-pressed',String(active));b.setAttribute('aria-label',(active?'Remove from watchlist: ':'Save to watchlist: ')+s.code);
  }
  b.onclick=()=>{
-  if(saved.has(s.code))saved.delete(s.code);else saved.add(s.code);
+  if(groupCodes.some(code=>saved.has(code)))for(const code of groupCodes)saved.delete(code);
+  else saved.add(s.code);
   persist();
   if(view==='saved'){
    const index=[...$('list').children].indexOf(item);
-   matches=matches.filter(x=>x.code!==s.code);render();
+   filter();
    const buttons=$('list').querySelectorAll('button');
    (buttons[index]||buttons[index-1]||document.querySelector('[data-view=saved]')).focus({preventScroll:true});
   }else update();
@@ -196,11 +226,7 @@ function filter(){
   (!$('type').value||s.type===$('type').value)&&(!$('level').value||s.levels.includes($('level').value))&&
   (!$('topic').value||s.topic.includes($('topic').value))&&
   (!$('service').value||s.service.includes($('service').value))&&terms.every(term=>s.index.includes(term)));
- if(view==='videos'){
-  const unique=new Map();
-  for(const s of matches)if(!unique.has(s.video)||saved.has(s.code))unique.set(s.video,s);
-  matches=[...unique.values()];
- }
+ matches=deduplicate(matches);
  page=0;render();
 }
 function switchView(next){
