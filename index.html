@@ -129,11 +129,12 @@ function persist(){
 }
 for(const s of rows){
  s.service=s.services?s.services.split(', '):[];
- s.index=normalize([s.code,s.title,s.abstract,s.speakers,s.type,s.level,...s.topic,s.services,s.schedule].join(' '));
+ s.levels=s.code.startsWith('SNR')?[s.level,'Senior Leaders']:[s.level];
+ s.index=normalize([s.code,s.title,s.abstract,s.speakers,s.type,...s.levels,...s.topic,s.services,s.schedule].join(' '));
 }
 const filterKeys=['type','level','topic','service'];
 for(const key of filterKeys){
- const values=new Set(rows.flatMap(s=>s[key]).filter(Boolean));
+ const values=new Set(rows.flatMap(s=>key==='level'?s.levels:s[key]).filter(Boolean));
  for(const value of [...values].sort())$(key).add(new Option(value,value));
  $(key).onchange=filter;
 }
@@ -192,7 +193,7 @@ function render(){
 function filter(){
  const terms=normalize($('query').value.trim()).split(/\s+/);
  matches=rows.filter(s=>(view!=='saved'||saved.has(s.code))&&(view!=='videos'&&!withVideo||s.video)&&
-  (!$('type').value||s.type===$('type').value)&&(!$('level').value||s.level===$('level').value)&&
+  (!$('type').value||s.type===$('type').value)&&(!$('level').value||s.levels.includes($('level').value))&&
   (!$('topic').value||s.topic.includes($('topic').value))&&
   (!$('service').value||s.service.includes($('service').value))&&terms.every(term=>s.index.includes(term)));
  if(view==='videos'){
