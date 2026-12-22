@@ -11,6 +11,7 @@ Browse the AWS re:Invent 2026 agenda in a searchable, bookmarkable page:
 - Limit results to sessions with a verified YouTube recording, or browse unique recordings in the **Videos** view.
 - Select **Only with slides** to find presentations, then open **Slides (PDF)** on a session. Combine it with **Only with YouTube video** to find both resources.
 - Save sessions to a browser-local watchlist; export it to JSON or import it in another browser.
+- Mark sessions as **Watched** and use **Hide watched** to skip them. Watched marks are private to your browser.
 - Collapse repeated recordings and duplicate session listings into one result. Open **Session details** to see the other codes and schedules grouped with it. Separate event-service schedule entries remain listed.
 - Link directly to recordings published after December 1, 2026. Sessions without a verified recording offer a YouTube search instead.
 
@@ -20,7 +21,7 @@ The catalog contains 2,181 entries after deduplication and 925 distinct linked r
 
 Download or clone this repository and open `index.html` in a modern browser. The page is self-contained and requires no build step or server.
 
-Bookmarks are stored in that browser's local storage. Export your watchlist before clearing browser data or switching browsers.
+Your watchlist and watched marks are stored only in that browser's local storage. They are never uploaded, so other visitors cannot see them. Use **Export bookmarks** to save both to a JSON file before clearing browser data or switching browsers, then **Import** it elsewhere. Older watchlist exports still import.
 
 ## Deployment
 
